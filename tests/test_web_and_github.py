@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from riskcheck import github, github_check
 from riskcheck.report import MARK
-from riskcheck.web import app
+from riskcheck.web import SAFETY_HEADERS, app
 
 DIFF = """diff --git a/shop/cart.py b/shop/cart.py
 --- a/shop/cart.py
@@ -48,6 +49,12 @@ def test_home_page_and_test_results_are_served():
     assert page.status_code == 200
     assert "Content-Security-Policy" in page.headers
     assert site.get("/api/about").json()["results"]["changes"] > 1000
+
+
+def test_vercel_sends_the_same_safety_headers():
+    """Vercel serves the page files itself, so it needs its own copy of the headers."""
+    settings = json.loads((Path(__file__).parents[1] / "vercel.json").read_text(encoding="utf-8"))
+    assert {h["key"]: h["value"] for h in settings["headers"][0]["headers"]} == SAFETY_HEADERS
 
 
 def test_checking_a_diff():
