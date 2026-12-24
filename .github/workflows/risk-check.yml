@@ -1,0 +1,13 @@
+# This project checks its own pull requests. To use it in another project, copy this file there
+# and replace "./" below with "Ishu-kr/ai-code-risk-checker@main".
+name: AI code risk
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./

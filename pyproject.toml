@@ -1,0 +1,30 @@
+[project]
+name = "ai-code-risk-checker"
+version = "1.0.0"
+description = "Scores how risky an AI-written code change is, and suggests simpler code and libraries."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["certifi", "fastapi", "httpx", "unidiff"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "uvicorn"]
+training = ["duckdb", "lightgbm", "pandas", "pyarrow", "scikit-learn"]
+
+[tool.vercel]
+entrypoint = "riskcheck.web:app"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = [".work"]
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "FURB", "I", "ISC", "PERF", "PIE", "PLR1", "PLR5", "RET", "RUF", "SIM", "UP", "W"]
+ignore = ["RUF001", "RUF002", "RUF003"] # en dashes and arrows in text are intended
+
+[tool.ruff.lint.per-file-ignores]
+"training/*.py" = ["E402"] # these scripts first add the project folder to the import path

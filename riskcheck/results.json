@@ -1,0 +1,78 @@
+{
+  "changes": 4591,
+  "projects": 228,
+  "needed_fixing": 0.185,
+  "on_unseen_projects": {
+    "model": {
+      "auc": 0.761,
+      "found_by_checking_riskiest_20_percent": 0.484,
+      "share_of_those_that_needed_fixing": 0.448
+    },
+    "model_likely_range": {
+      "auc": [
+        0.732,
+        0.788
+      ],
+      "found_by_checking_riskiest_20_percent": [
+        0.435,
+        0.528
+      ],
+      "share_of_those_that_needed_fixing": [
+        0.37,
+        0.515
+      ]
+    },
+    "biggest_changes_first": {
+      "auc": 0.695,
+      "found_by_checking_riskiest_20_percent": 0.364,
+      "share_of_those_that_needed_fixing": 0.337
+    }
+  },
+  "found_by_checking_riskiest_20_percent_inside_each_project": {
+    "model": 0.357,
+    "biggest_changes_first": 0.332
+  },
+  "on_newer_changes": {
+    "tested_on": 1148,
+    "auc": 0.753,
+    "found_by_checking_riskiest_20_percent": 0.457,
+    "share_of_those_that_needed_fixing": 0.487
+  },
+  "risk_levels": [
+    {
+      "level": "low",
+      "from": 0,
+      "needed_fixing": 0.076
+    },
+    {
+      "level": "medium",
+      "from": 50,
+      "needed_fixing": 0.191
+    },
+    {
+      "level": "high",
+      "from": 80,
+      "needed_fixing": 0.447
+    }
+  ],
+  "most_useful_measurements": {
+    "hard_coded_values": 0.21,
+    "conditions_added": 0.149,
+    "deepest_nesting": 0.122,
+    "code_lines": 0.079,
+    "days_since_change": 0.078,
+    "past_fixes": 0.046,
+    "outside_calls": 0.042,
+    "lines_added": 0.037,
+    "biggest_file_change": 0.032,
+    "past_changes": 0.029,
+    "spread": 0.021,
+    "comment_share": 0.021
+  },
+  "first_file_listed_needed_the_fix": {
+    "changes": 516,
+    "model": 0.616,
+    "biggest_change_first": 0.578,
+    "random_file": 0.379
+  }
+}

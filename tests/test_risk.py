@@ -1,0 +1,69 @@
+import math
+
+from riskcheck.changes import Change, FileChange
+from riskcheck.features import measure
+from riskcheck.history import DAY, PastCommit, measure_history
+from riskcheck.risk import MODEL, score, spots_to_check
+
+
+def new_file(path, lines, status="added"):
+    return FileChange(path, status, lines, [], list(range(1, len(lines) + 1)))
+
+
+SMALL = Change([new_file("shop/tax.py", ["RATE = 0.18"], "modified")])
+LARGE = Change(
+    [
+        new_file(f"shop/part_{n}.py", [f"{'    ' * (i % 7)}if order_{i} and stock_{i} > {i}00: save('item {i}')" for i in range(120)])
+        for n in range(8)
+    ]
+)
+
+
+def test_a_large_complicated_change_scores_higher_than_a_tiny_one():
+    small, large = score(SMALL), score(LARGE)
+    assert small.level == "low"
+    assert large.percentile > small.percentile + 30
+    assert large.needed_fixing > small.needed_fixing
+    assert large.reasons
+
+
+def test_every_measurement_the_model_uses_is_provided():
+    assert set(MODEL["features"]) <= set(measure(SMALL))
+
+
+def test_tests_docs_and_generated_files_are_not_counted_as_code():
+    change = Change([new_file(path, ["x = 1"] * 50) for path in ("tests/test_a.py", "docs/guide.md", "app.min.js", "src/app.py")])
+    numbers = measure(change)
+    assert (numbers["code_files"], numbers["docs_files"], numbers["code_lines"]) == (1, 1, 50)
+
+
+def test_history_counts_only_the_90_days_before_the_change():
+    created = 200 * DAY + 3600
+    commits = [
+        PastCommit(199 * DAY, "fix: crash on empty cart", "a"),
+        PastCommit(150 * DAY, "Fix typo in docs", "b"),
+        PastCommit(100 * DAY, "too old", "c"),
+        PastCommit(200 * DAY + 60, "same day, so not yet known", "d"),
+    ]
+    numbers = measure_history([commits, []], created)
+    assert (numbers["past_changes"], numbers["past_fixes"], numbers["past_authors"]) == (2, 1, 2)
+    assert numbers["days_since_change"] == 1
+
+
+def test_unknown_history_is_marked_as_missing():
+    assert all(math.isnan(value) for value in measure_history(None, 0).values())
+
+
+def test_dangerous_lines_are_pointed_out():
+    lines = [
+        'api_key = "live_sk_9f8e7d6c5b4a"',
+        "rows = run(f\"SELECT * FROM users WHERE id = '{user}'\")",
+        "requests.get(url, verify=False)",
+        "total = price * count",
+    ]
+    assert [spot.line for spot in spots_to_check(new_file("shop/pay.py", lines))] == [1, 2, 3]
+
+
+def test_ordinary_lines_are_not_pointed_out():
+    lines = ['api_key = os.environ["API_KEY"]', 'password_field = "password"', "except ValueError:", 'query = "SELECT 1"']
+    assert spots_to_check(new_file("shop/pay.py", lines)) == []

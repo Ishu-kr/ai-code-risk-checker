@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI code risk checker</title>
+    <meta
+      name="description"
+      content="See how likely an AI-written code change is to need a fix, what to check first, what to simplify, and which library could replace it."
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="name" href="/">AI code risk checker</a>
+      <nav>
+        <a href="#how">How it works</a>
+        <a href="https://github.com/Ishu-kr/ai-code-risk-checker">Source code</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="ask">
+        <h1>Should you merge this AI-written code?</h1>
+        <p class="intro">
+          See how likely a change is to need a fix later, which lines to check first, how to make the code simpler, and
+          where a library could replace hand-written code.
+        </p>
+        <form id="form">
+          <label for="input">Paste a GitHub pull request link, a diff, or some Python or JavaScript code</label>
+          <textarea
+            id="input"
+            rows="7"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="https://github.com/owner/project/pull/123"
+          ></textarea>
+          <div class="actions">
+            <button class="main" type="submit">Check this code</button>
+            <span class="examples">
+              Try an example:
+              <button class="link" type="button" data-example="pull_request">pull request</button>
+              <button class="link" type="button" data-example="diff">diff</button>
+              <button class="link" type="button" data-example="code">Python code</button>
+            </span>
+          </div>
+        </form>
+        <p id="status" role="status"></p>
+      </section>
+
+      <section id="results" aria-label="Results" hidden></section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <div class="columns">
+          <div>
+            <h3>Risk score</h3>
+            <p>
+              A model studied <span data-fact="changes">thousands of</span> real changes written by Codex, Copilot,
+              Cursor, Devin and Claude Code. For each one, it learned whether the project later had to undo it or fix the
+              lines it added.
+            </p>
+          </div>
+          <div>
+            <h3>Simpler code</h3>
+            <p>
+              Comments that only repeat the code are removed, then safe clean-up rules from Ruff are applied in your
+              browser. The code does the same thing afterwards.
+            </p>
+          </div>
+          <div>
+            <h3>Library suggestions</h3>
+            <p>
+              Hand-written retry loops, date formatting, password storage and other common jobs are matched to a
+              well-known library that already does them.
+            </p>
+          </div>
+        </div>
+        <h3>How accurate is the score?</h3>
+        <p id="accuracy">Loading the test results…</p>
+        <p class="quiet">
+          It is a guide for where to spend review time, not proof that a change is good or bad. It judges the change
+          itself and does not run the code. Pasted code is not stored.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      Training data: <a href="https://huggingface.co/datasets/hao-li/AIDev">AIDev</a> (CC BY 4.0) and the public history
+      of the projects in it.
+    </footer>
+  </body>
+</html>
