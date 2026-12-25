@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from riskcheck import github, github_check
-from riskcheck.report import MARK
+from riskcheck.report import MARK, as_markdown
 from riskcheck.web import SAFETY_HEADERS, app
 
 DIFF = """diff --git a/shop/cart.py b/shop/cart.py
@@ -91,9 +91,27 @@ def test_checking_a_pull_request_link(monkeypatch):
         ],
     )
     result = site.post("/api/check", json={"text": "https://github.com/shop/app/pull/7/files"}).json()
-    assert (result["kind"], result["title"]) == ("pull_request", "Add totals")
+    assert (result["kind"], result["title"], result["score_note"]) == ("pull_request", "Add totals", "")
     assert [s["use"] for s in result["libraries"]] == ["sum"]  # found in an edited file, so its full text was read
     assert {request.url.host for request in seen} == {"github.com", "api.github.com", "raw.githubusercontent.com"}
+
+
+def test_an_unknown_date_is_admitted_instead_of_guessed(monkeypatch):
+    """Guessing today's date would measure the files' history at the wrong time and quietly change the score."""
+    seen = pretend_github(
+        monkeypatch,
+        [
+            ("/pull/7.diff", httpx.Response(200, text=DIFF)),
+            ("api.github.com", httpx.Response(403)),
+            ("/pull/7", httpx.Response(200, text="<title>Please sign in</title>")),
+            (".atom", httpx.Response(200, text=FEED)),
+        ],
+    )
+    result = site.post("/api/check", json={"text": "https://github.com/shop/app/pull/7"}).json()
+    assert "did not share the history" in result["score_note"]
+    assert "did not share the history" in as_markdown(result)
+    assert result["risk"] == site.post("/api/check", json={"text": DIFF}).json()["risk"]  # the same score as with no history
+    assert not [request for request in seen if ".atom" in str(request.url)]
 
 
 def test_missing_pull_request_gives_a_clear_message(monkeypatch):

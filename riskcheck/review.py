@@ -14,6 +14,10 @@ JAVASCRIPT = re.compile(r"\.(js|jsx|ts|tsx|mjs)$", re.IGNORECASE)
 MAX_FULL_FILES = 12  # how many edited files to download in full from GitHub
 MAX_ITEMS = 40
 LONGEST_FILE = 15_000  # lines; anything longer was made by a program
+NO_HISTORY = (
+    "GitHub did not share the history of these files just now, so this score uses only the change itself. "
+    "Checking again may give a different score."
+)
 
 
 class NotUnderstood(ValueError):
@@ -40,6 +44,7 @@ def review_pull_request(link: str) -> dict:
         "kind": "pull_request",
         "title": request.title or f"{request.owner}/{request.repo} #{request.number}",
         "link": request.link,
+        "score_note": NO_HISTORY if past is None else "",
         **review_change(change, sources),
     }
 

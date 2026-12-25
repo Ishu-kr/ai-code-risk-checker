@@ -4,7 +4,6 @@ import html
 import os
 import re
 import ssl
-import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -30,7 +29,7 @@ class PullRequest:
     repo: str
     number: str
     title: str = ""
-    created: float = 0  # seconds since 1970
+    created: float | None = None  # seconds since 1970, or None if GitHub won't say
     diff: str = ""
 
     @property
@@ -89,7 +88,7 @@ def _read(client: httpx.Client, url: str, limit: int) -> str:
     return content.decode("utf-8", "replace")
 
 
-def _title_and_date(client: httpx.Client, request: PullRequest) -> tuple[str, float]:
+def _title_and_date(client: httpx.Client, request: PullRequest) -> tuple[str, float | None]:
     address = f"https://api.github.com/repos/{request.owner}/{request.repo}/pulls/{request.number}"
     try:
         answer = client.get(address)
@@ -99,10 +98,10 @@ def _title_and_date(client: httpx.Client, request: PullRequest) -> tuple[str, fl
         # GitHub limits how often its API can be used, so fall back to the web page.
         page = client.get(request.link).text
     except httpx.HTTPError:
-        return "", time.time()
+        return "", None
     title = re.search(r"<title>(.*?) by \S+ · Pull Request #", page)
     date = re.search(r'<relative-time[^>]* datetime="([^"]+)"', page)
-    return (html.unescape(title[1]) if title else ""), (_seconds(date[1]) if date else time.time())
+    return (html.unescape(title[1]) if title else ""), (_seconds(date[1]) if date else None)
 
 
 def _seconds(date: str) -> float:
@@ -111,6 +110,8 @@ def _seconds(date: str) -> float:
 
 def download_history(request: PullRequest, paths: list[str], client: httpx.Client) -> list[list[PastCommit]] | None:
     """Each file's commits from before the pull request was opened, or None if GitHub won't say."""
+    if request.created is None:
+        return None
     day_before = (datetime.fromtimestamp(request.created, UTC) - timedelta(days=1)).date()
 
     def read(path: str) -> list[PastCommit]:

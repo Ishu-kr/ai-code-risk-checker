@@ -48,7 +48,7 @@ function icon(level) {
   return svg;
 }
 
-function showRisk(risk) {
+function showRisk(risk, note) {
   const name = { low: "Lower risk", medium: "Medium risk", high: "High risk" }[risk.level];
   const section = make("section", { className: "panel" });
   section.dataset.level = risk.level;
@@ -82,6 +82,7 @@ function showRisk(risk) {
       make("ul", {}, risk.reasons.map((reason) => make("li", {}, reason))),
     );
   }
+  if (note) section.append(make("p", { className: "quiet" }, note));
   return section;
 }
 
@@ -207,7 +208,7 @@ function showResults(result) {
     parts.push(make("p", { className: "title" }, make("a", { href: result.link }, result.title)));
   }
   if (result.risk) {
-    parts.push(showRisk(result.risk));
+    parts.push(showRisk(result.risk, result.score_note));
   } else {
     const reason = result.kind === "code"
       ? "The risk score needs a change to look at. Paste a pull request link or a diff to get one."

@@ -7,6 +7,8 @@ SHOWN = 8
 
 def as_markdown(result: dict) -> str:
     parts = [_risk(result["risk"]) if result["risk"] else "## Nothing to score\n\nNo product code changed."]
+    if result["risk"] and result.get("score_note"):
+        parts.append(result["score_note"])
     if spots := [(f["path"], spot) for f in result["files"] for spot in f["spots"]]:
         parts.append(_section("Check these lines first", [f"`{path}` line {s['line']}: {s['message']}" for path, s in spots]))
     elif result["risk"] and len(result["files"]) > 1:

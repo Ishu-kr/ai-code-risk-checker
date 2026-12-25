@@ -14,48 +14,49 @@ from .features import LONGEST_LINE, is_product_code, measure
 MODEL = json.loads((Path(__file__).parent / "risk_model.json").read_text(encoding="utf-8"))
 MAX_REASONS = 4
 
-# Each fact is shown next to the value for a typical AI-written change.
+# Each fact is shown next to the value for a typical AI-written change. {lines|line} means: many, or just one.
 FACTS = {
-    "lines_added": "Adds {value} lines",
-    "lines_removed": "Removes or rewrites {value} lines",
+    "lines_added": "Adds {value} {lines|line}",
+    "lines_removed": "Removes or rewrites {value} {lines|line}",
     "removed_share": "{percent} of the changed lines are removals",
-    "files_changed": "Changes {value} files",
-    "folders_changed": "Reaches into {value} folders",
-    "biggest_file_change": "Changes {value} lines in a single file",
+    "files_changed": "Changes {value} {files|file}",
+    "folders_changed": "Reaches into {value} {folders|folder}",
+    "biggest_file_change": "Changes {value} {lines|line} in a single file",
     "spread": "The change is spread over several files",
-    "new_files": "Adds {value} new files",
-    "deleted_files": "Deletes {value} files",
-    "code_files": "Changes {value} code files",
-    "code_lines": "Changes {value} lines of product code",
+    "new_files": "Adds {value} new {files|file}",
+    "deleted_files": "Deletes {value} {files|file}",
+    "code_files": "Changes {value} code {files|file}",
+    "code_lines": "Changes {value} {lines|line} of product code",
     "test_share": "{percent} of the changed code is tests",
     "code_without_tests": "Changes code without touching any tests",
-    "docs_files": "Changes {value} documentation files",
-    "config_files": "Changes {value} settings files",
+    "docs_files": "Changes {value} documentation {files|file}",
+    "config_files": "Changes {value} settings {files|file}",
     "dependency_files": "Changes which outside packages are used",
     "database_files": "Changes the database structure",
     "sensitive_files": "Touches login, payment or security code",
     "existing_code_share": "{percent} of the code edits are in files that already existed",
-    "conditions_added": "Adds {value} lines that make decisions (if, for, while)",
-    "conditions_removed": "Removes {value} lines that make decisions",
-    "error_handling": "Has {value} lines of error handling",
-    "broad_catches": "Catches every kind of error in {value} places",
-    "functions_added": "Adds or edits {value} functions",
-    "concurrency": "Has {value} lines that run things at the same time",
-    "outside_calls": "Has {value} lines that talk to other systems",
-    "unfinished_notes": "Leaves {value} unfinished notes, such as TODO",
-    "hard_coded_values": "Writes {value} fixed values into the code",
+    "conditions_added": "Adds {value} {lines that make|line that makes} decisions (if, for, while)",
+    "conditions_removed": "Removes {value} {lines that make|line that makes} decisions",
+    "error_handling": "Has {value} {lines|line} of error handling",
+    "broad_catches": "Catches every kind of error in {value} {places|place}",
+    "functions_added": "Adds or edits {value} {functions|function}",
+    "concurrency": "Has {value} {lines that run|line that runs} things at the same time",
+    "outside_calls": "Has {value} {lines that talk|line that talks} to other systems",
+    "unfinished_notes": "Leaves {value} unfinished {notes|note}, such as TODO",
+    "hard_coded_values": "Writes {value} fixed {values|value} into the code",
     "comment_share": "{percent} of the new lines are comments",
-    "repeated_lines": "Repeats {value} lines",
-    "deepest_nesting": "Has code nested {value} levels deep",
-    "long_lines": "Has {value} very long lines",
-    "past_changes": "Edits a file that was changed {value} times in the last 90 days",
-    "past_changes_average": "The edited files changed {value} times each in the last 90 days",
-    "past_fixes": "Edits a file that needed {value} fixes in the last 90 days",
+    "repeated_lines": "Repeats {value} {lines|line}",
+    "deepest_nesting": "Has code nested {value} {levels|level} deep",
+    "long_lines": "Has {value} very long {lines|line}",
+    "past_changes": "Edits a file that was changed {value} {times|time} in the 90 days before",
+    "past_changes_average": "The edited files changed {value} {times|time} each in the 90 days before",
+    "past_fixes": "Edits a file that needed {value} {fixes|fix} in the 90 days before",
     "past_fix_share": "{percent} of recent changes to these files were fixes",
-    "past_authors": "Edits a file that {value} people worked on recently",
-    "days_since_change": "These files were last changed {value} days ago",
+    "past_authors": "Edits a file that {value} {people|person} worked on recently",
+    "days_since_change": "These files were last changed {value} {days|day} before this",
 }
 SHARES = {"removed_share", "test_share", "existing_code_share", "comment_share", "past_fix_share"}
+MANY_OR_ONE = re.compile(r"\{([^{}|]+)\|([^{}|]+)\}")
 # These read as "yes, it does this", so they only make sense when the value is above zero.
 YES_OR_NO = {"code_without_tests", "dependency_files", "database_files", "sensitive_files", "spread"}
 
@@ -113,7 +114,8 @@ def _describe(name: str, value: float) -> str:
         return FACTS[name] + "."
     if name in SHARES:
         return f"{FACTS[name].format(percent=f'{value:.0%}')} (typical: {typical:.0%})."
-    return f"{FACTS[name].format(value=f'{value:,.0f}')} (typical: {typical:,.0f})."
+    fact = MANY_OR_ONE.sub(lambda words: words[2 if round(value) == 1 else 1], FACTS[name])
+    return f"{fact.format(value=f'{value:,.0f}')} (typical: {typical:,.0f})."
 
 
 # --- Where to look first -----------------------------------------------------------

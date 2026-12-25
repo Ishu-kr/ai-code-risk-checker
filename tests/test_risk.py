@@ -1,9 +1,11 @@
 import math
 
+import pytest
+
 from riskcheck.changes import Change, FileChange
 from riskcheck.features import measure
 from riskcheck.history import DAY, PastCommit, measure_history
-from riskcheck.risk import MODEL, score, spots_to_check
+from riskcheck.risk import FACTS, MODEL, _describe, score, spots_to_check
 
 
 def new_file(path, lines, status="added"):
@@ -25,6 +27,24 @@ def test_a_large_complicated_change_scores_higher_than_a_tiny_one():
     assert large.percentile > small.percentile + 30
     assert large.needed_fixing > small.needed_fixing
     assert large.reasons
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "sentence"),
+    [
+        ("outside_calls", 1, "Has 1 line that talks to other systems"),
+        ("outside_calls", 3, "Has 3 lines that talk to other systems"),
+        ("past_authors", 1, "Edits a file that 1 person worked on recently"),
+        ("days_since_change", 0.2, "These files were last changed 0 days before this"),
+        ("past_fixes", 1, "Edits a file that needed 1 fix in the 90 days before"),
+    ],
+)
+def test_reasons_read_correctly_for_one_and_for_many(name, value, sentence):
+    assert _describe(name, value).startswith(f"{sentence} (typical: ")
+
+
+def test_no_reason_shows_leftover_template_marks():
+    assert not [text for name in FACTS for value in (0, 1, 2) if set("{|}") & set(text := _describe(name, value))]
 
 
 def test_every_measurement_the_model_uses_is_provided():

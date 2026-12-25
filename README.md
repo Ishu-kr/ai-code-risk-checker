@@ -2,6 +2,8 @@
 
 AI tools now write code faster than teams can review it. This app shows reviewers where to look first.
 
+**[Try it live](https://ai-code-risk-checker.vercel.app)**. It is free and needs no sign-up.
+
 Give it a GitHub pull request link, a diff, or some Python or JavaScript code. It tells you:
 
 - **How risky the change is**, from a model trained on 4,591 real changes written by AI tools
@@ -74,6 +76,8 @@ uv run --group training python training/train.py training/data/changes.parquet r
 ## Limits
 
 - The score is a guide for where to spend review time, not proof that code is good or bad.
+- Size counts for a lot. Half the changes it learned from touch 59 lines or fewer, and over half of those above 220 lines
+  are marked high risk. If your changes are usually large, the order of files and lines tells you more than the level.
 - Labels come from commit messages and changed lines, so some are wrong.
 - The training projects are popular open-source ones. Private company code may behave differently.
 - Library suggestions cover Python and JavaScript or TypeScript. Clean-up covers Python only.
