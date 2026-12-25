@@ -15,6 +15,7 @@ MODEL = json.loads((Path(__file__).parent / "risk_model.json").read_text(encodin
 MAX_REASONS = 4
 
 # Each fact is shown next to the value for a typical AI-written change. {lines|line} means: many, or just one.
+# The share of tests also moves the score, but it is left out here: nobody should write fewer tests to look less risky.
 FACTS = {
     "lines_added": "Adds {value} {lines|line}",
     "lines_removed": "Removes or rewrites {value} {lines|line}",
@@ -27,7 +28,6 @@ FACTS = {
     "deleted_files": "Deletes {value} {files|file}",
     "code_files": "Changes {value} code {files|file}",
     "code_lines": "Changes {value} {lines|line} of product code",
-    "test_share": "{percent} of the changed code is tests",
     "code_without_tests": "Changes code without touching any tests",
     "docs_files": "Changes {value} documentation {files|file}",
     "config_files": "Changes {value} settings {files|file}",
@@ -55,7 +55,7 @@ FACTS = {
     "past_authors": "Edits a file that {value} {people|person} worked on recently",
     "days_since_change": "These files were last changed {value} {days|day} before this",
 }
-SHARES = {"removed_share", "test_share", "existing_code_share", "comment_share", "past_fix_share"}
+SHARES = {"removed_share", "existing_code_share", "comment_share", "past_fix_share"}
 MANY_OR_ONE = re.compile(r"\{([^{}|]+)\|([^{}|]+)\}")
 # These read as "yes, it does this", so they only make sense when the value is above zero.
 YES_OR_NO = {"code_without_tests", "dependency_files", "database_files", "sensitive_files", "spread"}
