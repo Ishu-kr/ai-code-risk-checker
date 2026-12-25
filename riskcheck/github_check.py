@@ -9,15 +9,18 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
 from .changes import read_diff
 from .features import files_with_history
-from .github import new_client
+from .github import PULL_REQUEST, new_client
 from .history import COMMITS_PER_FILE, PastCommit, measure_history, start_of_day
 from .report import MARK, as_markdown
 from .review import files_to_download, review_change
+
+WEBSITE = "https://ai-code-risk-checker.vercel.app"
 
 
 def main() -> int:
@@ -32,7 +35,7 @@ def main() -> int:
         past = [_read_history(client, api, path, created) for path in files_with_history(change.files)]
         change.history = measure_history(past, created)
         sources = {path: text for path in files_to_download(change) if (text := _read_file(client, api, path, pull["head"]["sha"]))}
-        report = f"{MARK}\n{as_markdown(review_change(change, sources))}"
+        report = f"{MARK}\n{as_markdown(review_change(change, sources))}{_link_to_website(event)}"
         _show_on_run_page(report)
         try:
             _comment(client, f"{api}/issues", pull["number"], report)
@@ -41,6 +44,14 @@ def main() -> int:
                 raise
             print("This run may not comment (normal for pull requests from forks). The report is on the run's summary page.")
     return 0
+
+
+def _link_to_website(event: dict) -> str:
+    """The website can only read public pull requests on github.com, so others get no link."""
+    link = event["pull_request"]["html_url"]
+    if event["repository"]["private"] or not PULL_REQUEST.fullmatch(link):
+        return ""
+    return f"\n\n[See the full report]({WEBSITE}/?check={quote(link, safe='')})"
 
 
 def _read_file(client: httpx.Client, api: str, path: str, commit: str) -> str | None:
