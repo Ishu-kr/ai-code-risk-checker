@@ -14,6 +14,7 @@ JAVASCRIPT = re.compile(r"\.(js|jsx|ts|tsx|mjs)$", re.IGNORECASE)
 MAX_FULL_FILES = 12  # how many edited files to download in full from GitHub
 MAX_ITEMS = 40
 LONGEST_FILE = 15_000  # lines; anything longer was made by a program
+MAX_OLD_LINES = 24  # how much of the code a library could replace is shown
 NO_HISTORY = (
     "GitHub did not share the history of these files just now, so this score uses only the change itself. "
     "Checking again may give a different score."
@@ -70,15 +71,7 @@ def review_change(change: Change, sources: dict[str, str] | None = None) -> dict
     code_files = [f for f in change.files if is_product_code(f)]
     return {
         "risk": asdict(risk.score(change)) if code_files else None,
-        "files": [
-            {
-                "path": f.path,
-                "added": f.added_count,
-                "removed": f.removed_count,
-                "spots": [asdict(spot) for spot in risk.spots_to_check(f)],
-            }
-            for f in risk.riskiest_first(code_files, change)[:MAX_ITEMS]
-        ],
+        "files": [_describe(f) for f in risk.riskiest_first(code_files, change)[:MAX_ITEMS]],
         "other_files": len(change.files) - len(code_files),
         **{name: items[:MAX_ITEMS] for name, items in result.items()},
     }
@@ -92,12 +85,17 @@ def review_code(code: str) -> dict:
     _offer_cleanup(path, code, result)
     lines = code.rstrip("\n").split("\n")
     file = FileChange(path, "added", lines, [], list(range(1, len(lines) + 1)))
-    spots = [asdict(spot) for spot in risk.spots_to_check(file)]
+    return {"risk": None, "files": [_describe(file)], "other_files": 0, **result}
+
+
+def _describe(file: FileChange) -> dict:
+    spots = risk.spots_to_check(file)
     return {
-        "risk": None,
-        "files": [{"path": path, "added": len(lines), "removed": 0, "spots": spots}],
-        "other_files": 0,
-        **result,
+        "path": file.path,
+        "added": file.added_count,
+        "removed": file.removed_count,
+        "spots": [asdict(spot) for spot in spots],
+        "lines": risk.lines_around(file, spots),
     }
 
 
@@ -115,7 +113,12 @@ def _check_code(path: str, source: str, new_lines: set[int], result: dict, lines
     for suggestion in found:
         covered = range(suggestion.line, suggestion.end_line + 1)
         if 2 * len(new_lines.intersection(covered)) >= len(covered):  # mostly new code, not old code nearby
-            place = {"path": path, "lines_replaced": suggestion.lines_replaced}
+            old_code = source.split("\n")[suggestion.line - 1 : suggestion.end_line][:MAX_OLD_LINES]
+            place = {
+                "path": path,
+                "lines_replaced": suggestion.lines_replaced,
+                "old_code": textwrap.dedent("\n".join(old_code)),
+            }
             suggestion.line += lines_before
             suggestion.end_line += lines_before
             result["libraries"].append({**place, **asdict(suggestion)})

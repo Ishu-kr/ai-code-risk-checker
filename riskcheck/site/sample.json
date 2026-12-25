@@ -1,0 +1,190 @@
+{
+ "kind": "diff",
+ "risk": {
+  "percentile": 89,
+  "level": "high",
+  "needed_fixing": 0.447,
+  "reasons": [
+   "Adds 12 lines that make decisions (if, for, while) (typical: 2).",
+   "Writes 8 fixed values into the code (typical: 2).",
+   "Has 2 lines that talk to other systems (typical: 0).",
+   "Has code nested 7 levels deep (typical: 3)."
+  ]
+ },
+ "files": [
+  {
+   "path": "shop/payments.py",
+   "added": 31,
+   "removed": 5,
+   "spots": [
+    {
+     "line": 16,
+     "message": "A password or key may be written directly in the code.",
+     "code": "api_key = \"live_sk_9f8e7d6c5b4a\""
+    },
+    {
+     "line": 17,
+     "message": "This builds a database query from text, which can let attackers change it.",
+     "code": "rows = self.database.run(f\"SELECT * FROM orders WHERE id = '{order_id}'\")"
+    },
+    {
+     "line": 28,
+     "message": "This turns off a security check on connections.",
+     "code": "verify=False,"
+    },
+    {
+     "line": 32,
+     "message": "This part looks unfinished.",
+     "code": "# TODO: use the real email template"
+    },
+    {
+     "line": 37,
+     "message": "This catches every error, so real problems may go unnoticed.",
+     "code": "except Exception:"
+    }
+   ],
+   "lines": [
+    [
+     15,
+     "    def refund(self, order_id, amount=None, reason=None, notify=True):"
+    ],
+    [
+     16,
+     "        api_key = \"live_sk_9f8e7d6c5b4a\""
+    ],
+    [
+     17,
+     "        rows = self.database.run(f\"SELECT * FROM orders WHERE id = '{order_id}'\")"
+    ],
+    [
+     18,
+     "        order = rows[0] if rows else None"
+    ],
+    [
+     19,
+     "        if order:"
+    ],
+    [
+     26,
+     "                        json={\"payment\": order[\"payment_id\"], \"amount\": amount, \"reason\": reason},"
+    ],
+    [
+     27,
+     "                        headers={\"Authorization\": api_key},"
+    ],
+    [
+     28,
+     "                        verify=False,"
+    ],
+    [
+     29,
+     "                    )"
+    ],
+    [
+     30,
+     "                    if result.status_code == 200:"
+    ],
+    [
+     31,
+     "                        if notify:"
+    ],
+    [
+     32,
+     "                            # TODO: use the real email template"
+    ],
+    [
+     33,
+     "                            self.send_email(order[\"email\"], \"Refund sent\")"
+    ],
+    [
+     34,
+     "                        return result.json()"
+    ],
+    [
+     35,
+     "                    else:"
+    ],
+    [
+     36,
+     "                        time.sleep(1)"
+    ],
+    [
+     37,
+     "                except Exception:"
+    ],
+    [
+     38,
+     "                    pass"
+    ],
+    [
+     39,
+     "        return None"
+    ]
+   ]
+  },
+  {
+   "path": "shop/report.py",
+   "added": 17,
+   "removed": 0,
+   "spots": [],
+   "lines": []
+  }
+ ],
+ "other_files": 0,
+ "libraries": [
+  {
+   "path": "shop/payments.py",
+   "lines_replaced": 17,
+   "old_code": "for attempt in range(3):\n    try:\n        result = requests.post(\n            \"https://api.gateway.example/refunds\",\n            json={\"payment\": order[\"payment_id\"], \"amount\": amount, \"reason\": reason},\n            headers={\"Authorization\": api_key},\n            verify=False,\n        )\n        if result.status_code == 200:\n            if notify:\n                # TODO: use the real email template\n                self.send_email(order[\"email\"], \"Refund sent\")\n            return result.json()\n        else:\n            time.sleep(1)\n    except Exception:\n        pass",
+   "line": 22,
+   "end_line": 38,
+   "message": "This is a hand-written retry loop.",
+   "use": "tenacity",
+   "example": "from tenacity import retry, stop_after_attempt, wait_exponential\n\n@retry(stop=stop_after_attempt(3), wait=wait_exponential())\ndef call_service(): ...",
+   "builtin": false
+  },
+  {
+   "path": "shop/payments.py",
+   "lines_replaced": 3,
+   "old_code": "total = 0\nfor refund in refunds:\n    total += refund[\"amount\"]",
+   "line": 42,
+   "end_line": 44,
+   "message": "This loop only adds things up.",
+   "use": "sum",
+   "example": "total = sum(refund['amount'] for refund in refunds)",
+   "builtin": true
+  },
+  {
+   "path": "shop/report.py",
+   "lines_replaced": 2,
+   "old_code": "if order[\"city\"] not in groups:\n    groups[order[\"city\"]] = []",
+   "line": 10,
+   "end_line": 11,
+   "message": "`groups` is filled in by hand for each new key.",
+   "use": "collections.defaultdict",
+   "example": "from collections import defaultdict\ngroups = defaultdict(list)",
+   "builtin": true
+  }
+ ],
+ "notes": [
+  {
+   "path": "shop/payments.py",
+   "line": 15,
+   "message": "`refund` has code nested 5 levels deep. Returning early would flatten it."
+  },
+  {
+   "path": "shop/payments.py",
+   "line": 37,
+   "message": "This catches every error and hides it, so real problems will go unnoticed."
+  }
+ ],
+ "cleanups": [
+  {
+   "path": "shop/report.py",
+   "before": "import os\nimport json\n\n\ndef orders_by_city(orders):\n    # Initialize the groups\n    groups = {}\n    # Loop through the orders\n    for order in orders:\n        if order[\"city\"] not in groups:\n            groups[order[\"city\"]] = []\n        groups[order[\"city\"]].append(order)\n    if len(groups) > 0:\n        # Return the groups\n        return groups\n    else:\n        return None\n",
+   "after": "import os\nimport json\n\n\ndef orders_by_city(orders):\n    groups = {}\n    for order in orders:\n        if order[\"city\"] not in groups:\n            groups[order[\"city\"]] = []\n        groups[order[\"city\"]].append(order)\n    if len(groups) > 0:\n        return groups\n    else:\n        return None\n",
+   "comments_removed": 3,
+   "simpler": "def orders_by_city(orders):\n    groups = {}\n    for order in orders:\n        if order[\"city\"] not in groups:\n            groups[order[\"city\"]] = []\n        groups[order[\"city\"]].append(order)\n    if len(groups) > 0:\n        return groups\n    return None\n"
+  }
+ ]
+}

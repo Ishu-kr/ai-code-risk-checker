@@ -14,12 +14,20 @@ from .github import CannotDownload
 from .review import NotUnderstood, review
 
 HERE = Path(__file__).parent
-LIBRARY_SITE = "https://cdn.jsdelivr.net"  # where the page loads its clean-up library from
+LIBRARY_SITE = "https://cdn.jsdelivr.net"  # where the page loads its font and clean-up library from
+CONTENT_RULES = [
+    "default-src 'none'",
+    f"script-src 'self' {LIBRARY_SITE} 'wasm-unsafe-eval'",
+    "style-src 'self'",
+    f"font-src {LIBRARY_SITE}",
+    "img-src 'self' data:",
+    f"connect-src 'self' {LIBRARY_SITE}",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+]
 SAFETY_HEADERS = {
-    "Content-Security-Policy": (
-        f"default-src 'none'; script-src 'self' {LIBRARY_SITE} 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; "
-        f"connect-src 'self' {LIBRARY_SITE}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-    ),
+    "Content-Security-Policy": "; ".join(CONTENT_RULES),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }

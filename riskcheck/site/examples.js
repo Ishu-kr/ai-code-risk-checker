@@ -98,6 +98,28 @@ index 3b18e51..9d2f4c7 100644
 +        for refund in refunds:
 +            total += refund["amount"]
 +        return total
+diff --git a/shop/report.py b/shop/report.py
+new file mode 100644
+--- /dev/null
++++ b/shop/report.py
+@@ -0,0 +1,17 @@
++import os
++import json
++
++
++def orders_by_city(orders):
++    # Initialize the groups
++    groups = {}
++    # Loop through the orders
++    for order in orders:
++        if order["city"] not in groups:
++            groups[order["city"]] = []
++        groups[order["city"]].append(order)
++    if len(groups) > 0:
++        # Return the groups
++        return groups
++    else:
++        return None
 `;
 
 export const examples = {

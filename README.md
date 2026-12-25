@@ -11,7 +11,7 @@ Give it a GitHub pull request link, a diff, or some Python or JavaScript code. I
 - **How to make the code simpler**: it removes comments that only repeat the code and applies safe clean-ups
 - **Where a library could replace hand-written code**, such as retry loops, date formatting or password storage
 
-![The result page for a high-risk pull request](docs/result.jpg)
+![A sample report: the risky lines are circled and the change is stamped High risk](docs/result.jpg)
 
 ## How well it works
 

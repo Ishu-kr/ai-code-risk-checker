@@ -3,94 +3,282 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI code risk checker</title>
+    <title>AI Code Risk Checker: find the risky lines in AI-written code</title>
     <meta
       name="description"
-      content="See how likely an AI-written code change is to need a fix, what to check first, what to simplify, and which library could replace it."
+      content="Free tool. Paste a GitHub pull request, a diff or AI-written code to see how likely it is to need a fix, which lines to check first and how to simplify it."
     />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <link rel="canonical" href="https://ai-code-risk-checker.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AI Code Risk Checker" />
+    <meta property="og:title" content="Should you merge this AI-written code?" />
+    <meta
+      property="og:description"
+      content="Paste a pull request, a diff or some code. See how risky it is, which lines to check first, and how to make it simpler."
+    />
+    <meta property="og:url" content="https://ai-code-risk-checker.vercel.app/" />
+    <meta property="og:image" content="https://ai-code-risk-checker.vercel.app/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A printed code report with the risky lines circled in red pen and a High risk stamp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#12332a" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/recursive@5.3.1/files/recursive-latin-mono-normal.woff2"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="preload" as="fetch" href="/sample.json" crossorigin />
+    <link rel="modulepreload" href="/accuracy.js" />
+    <link rel="modulepreload" href="/dom.js" />
+    <link rel="modulepreload" href="/examples.js" />
+    <link rel="modulepreload" href="/ink.js" />
+    <link rel="modulepreload" href="/report.js" />
+    <link rel="modulepreload" href="/simplify.js" />
+    <script type="module" src="/app.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "AI Code Risk Checker",
+        "url": "https://ai-code-risk-checker.vercel.app/",
+        "description": "Scores how likely an AI-written code change is to need a fix, points to the lines to check first, simplifies Python code and suggests libraries for hand-written code.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
-    <header class="top">
-      <a class="name" href="/">AI code risk checker</a>
-      <nav>
+    <a class="skip" href="#input">Skip to the checker</a>
+
+    <header class="top wrap">
+      <a class="name" href="/"><img src="/icon.svg" alt="" width="32" height="32" />AI code risk checker</a>
+      <nav aria-label="Main">
+        <a href="#accuracy">Accuracy</a>
         <a href="#how">How it works</a>
-        <a href="https://github.com/Ishu-kr/ai-code-risk-checker">Source code</a>
+        <a href="#questions">Questions</a>
       </nav>
     </header>
 
     <main>
-      <section class="ask">
-        <h1>Should you merge this AI-written code?</h1>
-        <p class="intro">
-          See how likely a change is to need a fix later, which lines to check first, how to make the code simpler, and
-          where a library could replace hand-written code.
-        </p>
-        <form id="form">
-          <label for="input">Paste a GitHub pull request link, a diff, or some Python or JavaScript code</label>
+      <section class="desk wrap">
+        <div class="opening">
+          <h1>Should you merge this <span class="machine">AI-written</span> code?</h1>
+          <p>
+            Paste a pull request, a diff or some code. The report shows how likely it is to need a fix, which lines to check
+            first, and how to make it simpler.
+          </p>
+        </div>
+
+        <form class="printer" id="form">
+          <label for="input">GitHub pull request link, diff, or Python or JavaScript code</label>
           <textarea
             id="input"
-            rows="7"
+            rows="4"
             spellcheck="false"
             autocomplete="off"
             autocapitalize="off"
             placeholder="https://github.com/owner/project/pull/123"
           ></textarea>
-          <div class="actions">
-            <button class="main" type="submit">Check this code</button>
-            <span class="examples">
-              Try an example:
-              <button class="link" type="button" data-example="pull_request">pull request</button>
-              <button class="link" type="button" data-example="diff">diff</button>
-              <button class="link" type="button" data-example="code">Python code</button>
-            </span>
+          <div class="controls">
+            <button class="go" type="submit">Check this code</button>
+            <p class="try">
+              <span>Nothing to paste? Try:</span>
+              <button type="button" data-example="pull_request">a pull request</button>
+              <button type="button" data-example="diff">a diff</button>
+              <button type="button" data-example="code">some Python</button>
+            </p>
           </div>
+          <p id="status" class="unseen" role="status"></p>
+          <span class="slot" aria-hidden="true"><i></i></span>
         </form>
-        <p id="status" role="status"></p>
+        <noscript><p>This tool needs JavaScript. Please turn it on and load the page again.</p></noscript>
+
+        <div class="feed" id="feed"></div>
       </section>
 
-      <section id="results" aria-label="Results" hidden></section>
-
-      <section id="how">
-        <h2>How it works</h2>
-        <div class="columns">
+      <section class="band white" id="accuracy">
+        <div class="wrap halves">
           <div>
-            <h3>Risk score</h3>
+            <h2>Check a fifth of the changes and you find about half of the problems</h2>
             <p>
-              A model studied <span data-fact="changes">thousands of</span> real changes written by Codex, Copilot,
-              Cursor, Devin and Claude Code. For each one, it learned whether the project later had to undo it or fix the
-              lines it added.
+              The score was tested on <b data-fact="changes">4,591</b> real changes written by AI tools, from
+              <b data-fact="projects">228</b> projects it had never seen. A problem is a change that later had to be fixed or
+              undone.
+            </p>
+            <p class="quiet">
+              It is a guide, not proof. When it ranks changes inside one single project, its lead is small:
+              <span data-fact="inside_model">36</span> against <span data-fact="inside_biggest">33</span>.
             </p>
           </div>
-          <div>
-            <h3>Simpler code</h3>
-            <p>
-              Comments that only repeat the code are removed, then safe clean-up rules from Ruff are applied in your
-              browser. The code does the same thing afterwards.
-            </p>
-          </div>
-          <div>
-            <h3>Library suggestions</h3>
-            <p>
-              Hand-written retry loops, date formatting, password storage and other common jobs are matched to a
-              well-known library that already does them.
-            </p>
+          <div class="race">
+            <label for="share">You have time to check <output id="share-text" for="share">20</output> of every 100 changes</label>
+            <input type="range" id="share" min="5" max="100" step="5" value="20" />
+            <p class="race-title">Problems found, out of 100</p>
+            <div class="lane best" data-lane="model">
+              <span>Riskiest first, using this score</span>
+              <b>48</b>
+            </div>
+            <div class="lane" data-lane="biggest_changes_first">
+              <span>Biggest changes first</span>
+              <b>36</b>
+            </div>
+            <div class="lane" data-lane="random">
+              <span>In random order</span>
+              <b>20</b>
+            </div>
           </div>
         </div>
-        <h3>How accurate is the score?</h3>
-        <p id="accuracy">Loading the test results…</p>
-        <p class="quiet">
-          It is a guide for where to spend review time, not proof that a change is good or bad. It judges the change
-          itself and does not run the code. Pasted code is not stored.
-        </p>
+      </section>
+
+      <section class="band bar" id="how">
+        <div class="wrap">
+          <h2>How the score is made</h2>
+          <ol class="steps">
+            <li>
+              <svg class="picture" viewBox="0 0 320 160" role="img" aria-label="Two merged changes. A fix later rewrites the lines of the first one. The second one is left alone.">
+                <g class="thin">
+                  <path d="M8 40H312" />
+                  <path d="M8 138H312" />
+                </g>
+                <circle class="solid" cx="22" cy="40" r="8" />
+                <circle class="solid" cx="22" cy="138" r="8" />
+                <circle class="solid" cx="190" cy="40" r="8" />
+                <text x="8" y="18">merged</text>
+                <text x="8" y="116">merged</text>
+                <text x="224" y="28">a fix</text>
+                <text x="224" y="126">left alone</text>
+                <path class="red" d="M168 41c0-17 14-24 25-23 14 1 23 12 21 25-2 12-13 20-26 18-11-2-20-10-19-23" />
+                <path class="red" d="M164 62C132 88 72 86 36 60" />
+                <path class="red" d="M39 75 36 60l15 1" />
+              </svg>
+              <h3>It looked at what happened next</h3>
+              <p>
+                Every change it learned from was already merged. The project's history shows whether it was undone within 90
+                days, or whether a fix rewrote its lines within 30.
+              </p>
+            </li>
+            <li>
+              <svg class="picture" viewBox="0 0 320 160" role="img" aria-labelledby="weights">
+                <title id="weights">What helps the model most: fixed values 21%, decisions 15%, nesting 12%, size 8%, days since the last change 8%</title>
+                <g class="bars">
+                  <rect x="112" y="4" width="208" height="20" />
+                  <rect x="112" y="36" width="147" height="20" />
+                  <rect x="112" y="68" width="121" height="20" />
+                  <rect x="112" y="100" width="78" height="20" />
+                  <rect x="112" y="132" width="77" height="20" />
+                </g>
+                <g>
+                  <text x="0" y="19">fixed values</text>
+                  <text x="0" y="51">decisions</text>
+                  <text x="0" y="83">nesting</text>
+                  <text x="0" y="115">size</text>
+                  <text x="0" y="147">last changed</text>
+                </g>
+              </svg>
+              <h3>It learned what risky changes share</h3>
+              <p>
+                Each change is measured in 38 ways. Values written straight into the code, new decisions and deep nesting say
+                the most.
+              </p>
+            </li>
+            <li>
+              <svg class="picture" viewBox="0 0 320 160" role="img" aria-label="A scale from low to high risk, with your change marked near the high end.">
+                <path class="scale" d="M4 104H320" />
+                <path class="thin" d="M4 126v28M162 126v28M257 126v28" />
+                <text x="12" y="149">low</text>
+                <text x="170" y="149">medium</text>
+                <text x="265" y="149">high</text>
+                <text class="pen-text" x="92" y="34">your change</text>
+                <path class="red" d="M206 28c36-8 68 10 74 48" />
+                <path class="red" d="M268 66l12 12 9-14" />
+              </svg>
+              <h3>It ranks your change among them</h3>
+              <p>
+                Your change gets the same measurements and a place on the scale, together with the reasons that pushed it up.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="band white" id="questions">
+        <div class="wrap halves">
+          <h2>Questions</h2>
+          <div class="questions">
+            <details open>
+              <summary>Does high risk mean the code is bad?</summary>
+              <p>
+                No. About <span data-fact="high">45</span> in 100 high-risk changes later needed a fix, so more than half did
+                not. The score tells you where to spend your review time.
+              </p>
+            </details>
+            <details>
+              <summary>What happens to the code I paste?</summary>
+              <p>
+                It is sent to this site, checked, and not saved. No AI company sees it. The humanise step runs inside your
+                browser. More in <a href="/privacy/">privacy</a>.
+              </p>
+            </details>
+            <details>
+              <summary>What does "humanise" mean?</summary>
+              <p>
+                It makes code easier for people to read. Comments that only repeat the code go away, unused imports are
+                removed and long-winded parts get shorter. The code still does the same thing. It is not a way to hide that
+                AI wrote it.
+              </p>
+            </details>
+            <details>
+              <summary>Which languages work?</summary>
+              <p>
+                The risk score reads changes in all common languages. Library suggestions cover Python, JavaScript and
+                TypeScript. Humanise covers Python.
+              </p>
+            </details>
+            <details>
+              <summary>Can I check private code?</summary>
+              <p>
+                Yes, by pasting it. Run <code>git diff</code> in your project and paste what it prints. Links only work for
+                public pull requests.
+              </p>
+            </details>
+            <details>
+              <summary>Can it tell whether AI wrote my code?</summary>
+              <p>
+                No. It never guesses who wrote the code. It learned from changes that are known to come from Codex, Copilot,
+                Cursor, Devin and Claude Code.
+              </p>
+            </details>
+            <details>
+              <summary>Is it free?</summary>
+              <p>Yes, and there is no sign-up.</p>
+            </details>
+          </div>
+        </div>
       </section>
     </main>
 
-    <footer>
-      Training data: <a href="https://huggingface.co/datasets/hao-li/AIDev">AIDev</a> (CC BY 4.0) and the public history
-      of the projects in it.
+    <footer class="wrap">
+      <a class="name" href="/"><img src="/icon.svg" alt="" width="32" height="32" />AI code risk checker</a>
+      <nav aria-label="Footer">
+        <a href="#input">Check some code</a>
+        <a href="#accuracy">Accuracy</a>
+        <a href="#how">How it works</a>
+        <a href="#questions">Questions</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <p>
+        Trained on <a href="https://huggingface.co/datasets/hao-li/AIDev">AIDev</a> (CC BY 4.0) and the public history of the
+        projects in it.
+      </p>
     </footer>
   </body>
 </html>

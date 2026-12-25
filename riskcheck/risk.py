@@ -158,3 +158,9 @@ def spots_to_check(file: FileChange, limit: int = 5) -> list[Spot]:
         if message:
             found.append(Spot(number, message, line.strip()[:160]))
     return found[:limit]
+
+
+def lines_around(file: FileChange, spots: list[Spot], reach: int = 2) -> list[tuple[int, str]]:
+    """The new lines next to each spot, so a reader can see where it sits."""
+    wanted = {number for spot in spots for number in range(spot.line - reach, spot.line + reach + 1)}
+    return [(n, line[:LONGEST_LINE]) for n, line in zip(file.added_line_numbers, file.added, strict=True) if n in wanted]
