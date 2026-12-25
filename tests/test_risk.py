@@ -1,4 +1,6 @@
+import json
 import math
+from pathlib import Path
 
 import pytest
 
@@ -45,6 +47,15 @@ def test_reasons_read_correctly_for_one_and_for_many(name, value, sentence):
 
 def test_no_reason_shows_leftover_template_marks():
     assert not [text for name in FACTS for value in (0, 1, 2) if set("{|}") & set(text := _describe(name, value))]
+
+
+def test_the_accuracy_curve_agrees_with_the_headline_result():
+    results = json.loads((Path(__file__).parents[1] / "riskcheck" / "results.json").read_text(encoding="utf-8"))
+    for name, curve in results["found_by_share_checked"].items():
+        assert len(curve) == 20  # one value for every 5% checked
+        assert curve == sorted(curve)
+        assert curve[-1] == 1
+        assert curve[3] == results["on_unseen_projects"][name]["found_by_checking_riskiest_20_percent"]
 
 
 def test_every_measurement_the_model_uses_is_provided():

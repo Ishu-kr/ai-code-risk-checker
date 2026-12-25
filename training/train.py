@@ -75,6 +75,12 @@ def measure_quality(bad: np.ndarray, score: np.ndarray) -> dict[str, float]:
     }
 
 
+def found_by_share_checked(bad: np.ndarray, score: np.ndarray) -> list[float]:
+    """The share of changes needing a fix that you find by checking the riskiest 5%, 10%, 15% ... 100% of all changes."""
+    found = np.cumsum(bad[np.argsort(-score, kind="stable")]) / bad.sum()
+    return [round(float(found[round(len(bad) * percent / 100) - 1]), 3) for percent in range(5, 101, 5)]
+
+
 def found_inside_each_project(table: pd.DataFrame, score: np.ndarray) -> float:
     """The same idea, but choosing the riskiest 20% separately inside every project."""
     rows = pd.DataFrame({"project": table.project.to_numpy(), "bad": table.needed_fixing.to_numpy(), "score": score})
@@ -152,6 +158,10 @@ def main() -> None:
         "found_by_checking_riskiest_20_percent_inside_each_project": {
             "model": found_inside_each_project(table, score),
             "biggest_changes_first": found_inside_each_project(table, size(table)),
+        },
+        "found_by_share_checked": {
+            "model": found_by_share_checked(bad, score),
+            "biggest_changes_first": found_by_share_checked(bad, size(table)),
         },
         "on_newer_changes": test_on_later_changes(table, features),
         "risk_levels": risk_levels(table, score),
