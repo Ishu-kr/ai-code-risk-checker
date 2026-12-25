@@ -4,6 +4,7 @@ import html
 import os
 import re
 import ssl
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -37,13 +38,26 @@ class PullRequest:
         return f"https://github.com/{self.owner}/{self.repo}/pull/{self.number}"
 
 
+class PatientClient(httpx.Client):
+    """Asks once more when a connection drops, as long as the request only reads."""
+
+    def send(self, request: httpx.Request, **options) -> httpx.Response:
+        try:
+            return super().send(request, **options)
+        except httpx.TransportError:
+            if request.method != "GET":
+                raise
+            time.sleep(1)
+            return super().send(request, **options)
+
+
 def new_client() -> httpx.Client:
     certificates = ssl.create_default_context()  # the computer's own trusted certificates
     certificates.load_verify_locations(certifi.where())
     headers = {"User-Agent": "ai-code-risk-checker"}
     if token := os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {token}"
-    return httpx.Client(timeout=15, follow_redirects=True, verify=certificates, headers=headers)
+    return PatientClient(timeout=15, follow_redirects=True, verify=certificates, headers=headers)
 
 
 def download(link: str, client: httpx.Client) -> PullRequest:

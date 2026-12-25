@@ -128,6 +128,22 @@ def test_github_limits_fall_back_to_the_web_page(monkeypatch):
     assert (title, created) == ("Fix & tidy", 1746262800)
 
 
+@pytest.mark.parametrize(("method", "tries"), [("GET", 2), ("POST", 1)])
+def test_only_reading_is_tried_again_after_a_dropped_connection(monkeypatch, method, tries):
+    """Sending a comment twice would be worse than not sending it."""
+    seen = []
+
+    def drop(transport, request):
+        seen.append(request.method)
+        raise httpx.RemoteProtocolError("Server disconnected")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", drop)
+    monkeypatch.setattr(github.time, "sleep", lambda seconds: None)
+    with github.new_client() as client, pytest.raises(httpx.RemoteProtocolError):
+        client.request(method, "https://api.github.com/repos/shop/app")
+    assert seen == [method] * tries
+
+
 @pytest.mark.parametrize("already_commented", [False, True])
 def test_the_github_check_leaves_exactly_one_comment(monkeypatch, tmp_path, already_commented):
     event = {
