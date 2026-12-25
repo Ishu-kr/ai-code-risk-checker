@@ -109,3 +109,9 @@ def test_the_page_describes_itself_to_search_engines_and_chat_apps():
     picture = re.search(r'property="og:image" content="([^"]+)"', page)[1]
     assert picture == f"{ADDRESS}/share.jpg"
     assert site.get("/share.jpg").headers["content-type"] == "image/jpeg"
+
+
+def test_google_can_still_confirm_who_owns_the_site():
+    """Google looks for this file again and again. Without it, the owner loses access to Search Console."""
+    (proof,) = SITE.glob("google*.html")
+    assert site.get(f"/{proof.name}").text.strip() == f"google-site-verification: {proof.name}"
