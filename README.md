@@ -79,6 +79,8 @@ uv run --group training python training/train.py training/data/changes.parquet r
 - Size counts for a lot. Half the changes it learned from touch 59 lines or fewer, and over half of those above 220 lines
   are marked high risk. If your changes are usually large, the order of files and lines tells you more than the level.
 - Labels come from commit messages and changed lines, so some are wrong.
+- Changes that came with tests needed a fix more often (24% against 16%), probably because well-run projects both test and
+  fix more. The score uses this, but the report never lists it as a reason, because tests are not the problem.
 - The training projects are popular open-source ones. Private company code may behave differently.
 - Library suggestions cover Python and JavaScript or TypeScript. Clean-up covers Python only.
 

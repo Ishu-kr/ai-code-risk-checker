@@ -146,9 +146,8 @@ def test_only_reading_is_tried_again_after_a_dropped_connection(monkeypatch, met
 
 @pytest.mark.parametrize("already_commented", [False, True])
 def test_the_github_check_leaves_exactly_one_comment(monkeypatch, tmp_path, already_commented):
-    event = {
-        "pull_request": {"number": 7, "title": "Add totals", "body": None, "created_at": "2025-05-03T09:00:00Z", "head": {"sha": "abc"}}
-    }
+    pull = {"number": 7, "created_at": "2025-05-03T09:00:00Z", "head": {"sha": "abc"}, "html_url": "https://github.com/shop/app/pull/7"}
+    event = {"pull_request": pull, "repository": {"private": False}}
     (tmp_path / "event.json").write_text(json.dumps(event), encoding="utf-8")
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "event.json"))
     monkeypatch.setenv("GITHUB_REPOSITORY", "shop/app")
@@ -168,4 +167,14 @@ def test_the_github_check_leaves_exactly_one_comment(monkeypatch, tmp_path, alre
     assert written == [
         ("PATCH", "/repos/shop/app/issues/comments/5") if already_commented else ("POST", "/repos/shop/app/issues/7/comments")
     ]
-    assert "Use a library instead" in (tmp_path / "summary.md").read_text(encoding="utf-8")
+    report = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    assert "Use a library instead" in report
+    assert "/?check=https%3A%2F%2Fgithub.com%2Fshop%2Fapp%2Fpull%2F7)" in report
+
+
+@pytest.mark.parametrize(
+    ("link", "private"),
+    [("https://github.com/shop/app/pull/7", True), ("https://git.company.example/shop/app/pull/7", False)],
+)
+def test_pull_requests_the_website_cannot_read_get_no_link(link, private):
+    assert github_check._link_to_website({"pull_request": {"html_url": link}, "repository": {"private": private}}) == ""

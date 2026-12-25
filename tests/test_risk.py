@@ -1,5 +1,6 @@
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from riskcheck.changes import Change, FileChange
 from riskcheck.features import measure
 from riskcheck.history import DAY, PastCommit, measure_history
-from riskcheck.risk import FACTS, MODEL, _describe, score, spots_to_check
+from riskcheck.risk import FACTS, MODEL, _describe, _reasons, score, spots_to_check
 
 
 def new_file(path, lines, status="added"):
@@ -43,6 +44,12 @@ def test_a_large_complicated_change_scores_higher_than_a_tiny_one():
 )
 def test_reasons_read_correctly_for_one_and_for_many(name, value, sentence):
     assert _describe(name, value).startswith(f"{sentence} (typical: ")
+
+
+def test_having_tests_is_never_given_as_a_reason_for_risk():
+    numbers = measure(LARGE) | {"test_share": 0.5}
+    (reason,) = _reasons(numbers, Counter(test_share=9.0, files_changed=1.0))
+    assert reason.startswith("Changes 8 files")
 
 
 def test_no_reason_shows_leftover_template_marks():
